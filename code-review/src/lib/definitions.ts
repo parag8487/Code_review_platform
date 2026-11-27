@@ -8,6 +8,7 @@ export const UserProfileSchema = z.object({
   phone: z.string().optional(),
   bio: z.string().optional(),
   avatarUrl: z.string().url().optional(),
+  isGuest: z.boolean().optional(),
 });
 
 export const SignupSchema = z.object({
@@ -79,6 +80,8 @@ export const ReviewSchema = z.object({
   historyCount: z.number().optional(),
   // Version field for concurrency control
   version: z.number().optional(),
+  // True for the guest copy of the showcase review
+  isShowcase: z.boolean().optional(),
 });
 
 // Extended type for display purposes that includes joined user data for comments

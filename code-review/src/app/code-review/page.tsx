@@ -426,6 +426,18 @@ export default function CodeReviewPage() {
                 </CreateReviewDialog>
               </div>
             </div>
+            {user?.isGuest && (
+              <div className="rounded-xl border border-[#7278F2]/40 bg-[#7278F2]/10 px-5 py-4 text-sm leading-relaxed">
+                <p className="font-semibold text-white">You are exploring as a guest</p>
+                <p className="mt-1 text-gray-300">
+                  Start with <span className="font-medium text-white">Two Sum: brute force to optimal</span>, a sample
+                  review by Parag Mohare. Open it, click <span className="font-medium text-white">Edit Code</span>, then
+                  the <span className="font-medium text-white">?</span> button in the editor for a guided try of the
+                  Analyze → Save workflow. You can also create your own reviews and classrooms. This private account and
+                  everything in it are deleted after 24 hours.
+                </p>
+              </div>
+            )}
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             <Card className="bg-[#0D0716] border border-[#1F1A28] rounded-xl hover:bg-[#1a1a2e] transition-colors duration-200">

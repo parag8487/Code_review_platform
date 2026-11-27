@@ -55,3 +55,7 @@ packages/*/node_modules/
 
 # Optional npm cache directory
 .npm
+.vercel
+.env*
+
+!.env.example

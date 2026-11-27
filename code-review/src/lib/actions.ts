@@ -12,6 +12,7 @@ import { pool } from './db';
 import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import { createSession, verifySession, clearSession, clearAllCookies } from './session';
+import { createGuestAccount, ensureGuestSchema } from './guest';
 
 // --- Database Functions ---
 
@@ -74,7 +75,21 @@ export async function createReviewInDB(reviewData: any) {
   return result.rows[0] || null;
 }
 
-export async function getReviewsFromDB(page: number = 1, limit: number = 5, searchQuery: string = "", statusFilter: string = "") {
+type Viewer = { id: string; isGuest: boolean } | null;
+
+/**
+ * Guests only see their own sandbox (their copy of the showcase review plus anything they create).
+ * Everyone else never sees guest sandboxes or reviews written by guests.
+ */
+function visibilityCondition(viewer: Viewer, paramIndex: number) {
+  if (!viewer) return null;
+  if (viewer.isGuest) {
+    return { sql: `(r.sandbox_owner = $${paramIndex} OR r.author_id = $${paramIndex})`, params: [viewer.id] };
+  }
+  return { sql: `(r.sandbox_owner IS NULL AND COALESCE(u.is_guest, FALSE) = FALSE)`, params: [] as string[] };
+}
+
+export async function getReviewsFromDB(page: number = 1, limit: number = 5, searchQuery: string = "", statusFilter: string = "", viewer: Viewer = null) {
   const offset = (page - 1) * limit;
   
   // First, get the basic review info with counts
@@ -106,6 +121,13 @@ export async function getReviewsFromDB(page: number = 1, limit: number = 5, sear
     params.push(statusFilter);
     paramIndex++;
   }
+
+  const visibility = visibilityCondition(viewer, paramIndex);
+  if (visibility) {
+    conditions.push(visibility.sql);
+    params.push(...visibility.params);
+    paramIndex += visibility.params.length;
+  }
   
   if (conditions.length > 0) {
     query += " WHERE " + conditions.join(" AND ");
@@ -118,10 +140,11 @@ export async function getReviewsFromDB(page: number = 1, limit: number = 5, sear
   return result.rows;
 }
 
-export async function getReviewsCountFromDB(searchQuery: string = "", statusFilter: string = "") {
+export async function getReviewsCountFromDB(searchQuery: string = "", statusFilter: string = "", viewer: Viewer = null) {
   let query = `
     SELECT COUNT(*) as count
     FROM reviews r
+    LEFT JOIN users u ON r.author_id = u.id
   `;
   
   const params: any[] = [];
@@ -140,6 +163,13 @@ export async function getReviewsCountFromDB(searchQuery: string = "", statusFilt
     conditions.push(`r.status = $${paramIndex}`);
     params.push(statusFilter);
     paramIndex++;
+  }
+
+  const visibility = visibilityCondition(viewer, paramIndex);
+  if (visibility) {
+    conditions.push(visibility.sql);
+    params.push(...visibility.params);
+    paramIndex += visibility.params.length;
   }
   
   if (conditions.length > 0) {
@@ -564,6 +594,20 @@ export async function login(
   redirect('/welcome');
 }
 
+/** One-click access for visitors: creates a private guest account and signs it in. */
+export async function loginAsGuest(): Promise<FormState> {
+  let guestId: string;
+  try {
+    guestId = await createGuestAccount();
+  } catch (err) {
+    console.error('Guest login failed:', err);
+    return { message: 'Guest access is unavailable right now. Please try again.', success: false };
+  }
+  await createSession(guestId);
+  await dbQuery('INSERT INTO audit_log (user_id, action) VALUES ($1, $2)', [guestId, 'guest_login']);
+  redirect('/code-review');
+}
+
 export async function logout() {
   // Clear all cookies to ensure complete session termination
   await clearAllCookies();
@@ -599,7 +643,8 @@ export async function getCurrentUser(): Promise<UserProfile | null> {
         fullName: user.full_name,
         phone: user.phone,
         bio: user.bio,
-        avatarUrl: user.avatar_url
+        avatarUrl: user.avatar_url,
+        isGuest: Boolean(user.is_guest),
       };
     } else {
       console.log('User not found in database for userId:', userId);
@@ -784,8 +829,16 @@ export async function createReview(data: { title: string; description: string; l
 export async function getReviews(page: number = 1, limit: number = 5, searchQuery: string = "", statusFilter: string = "") {
   // Try database first
   try {
-    const dbReviews = await getReviewsFromDB(page, limit, searchQuery, statusFilter);
-    const totalCount = await getReviewsCountFromDB(searchQuery, statusFilter);
+    let viewer: Viewer = null;
+    try {
+      await ensureGuestSchema();
+      const me = await getCurrentUser();
+      if (me?.id) viewer = { id: me.id, isGuest: Boolean(me.isGuest) };
+    } catch (err) {
+      console.warn('Guest visibility unavailable, listing all reviews:', err);
+    }
+    const dbReviews = await getReviewsFromDB(page, limit, searchQuery, statusFilter, viewer);
+    const totalCount = await getReviewsCountFromDB(searchQuery, statusFilter, viewer);
     
     // Fetch contributors for each review
     const reviewsWithContributors = await Promise.all(
@@ -906,6 +959,11 @@ export async function getReviewById(id: string) {
   try {
     const review = await getReviewByIdFromDB(id);
     if (review) {
+      // A guest sandbox is private to the guest it was created for.
+      if (review.sandbox_owner) {
+        const me = await getCurrentUser();
+        if (me?.id !== String(review.sandbox_owner)) return null;
+      }
       // Get comments for this review
       const dbComments = await getCommentsForReview(id);
       // Get history for this review
@@ -947,6 +1005,7 @@ export async function getReviewById(id: string) {
         baselineSpaceComplexity: review.baseline_space_complexity,
         baselineLoc: review.baseline_loc ? parseInt(review.baseline_loc) : undefined,
         version: review.version || 1, // Add version field with default value
+        isShowcase: Boolean(review.is_showcase),
       };
     }
   } catch (err) {

@@ -51,6 +51,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useSearchParams } from 'next/navigation';
 import type { Review, UserProfile } from '@/lib/definitions';
 import { useActionState } from 'react';
+import { EditorHelp } from '@/components/review/editor-help';
 
 const languages = [
   { value: 'cpp', label: 'C++' },
@@ -312,6 +313,14 @@ function CodeEditorCore() {
     }
   };
 
+  // Used by the help panel: puts sample code in the editor and requires a fresh analysis.
+  const handleUseCode = (newCode: string) => {
+    setCode(newCode);
+    setAnalysisResult(null);
+    if (review?.currentCode) setIsSaveEnabled(false);
+    toast({ title: 'Code placed in the editor', description: 'Now click Analyze, then Save if it is accepted.' });
+  };
+
   const handleSave = () => {
     if (reviewId) {
       const formData = new FormData();
@@ -380,6 +389,11 @@ function CodeEditorCore() {
           </div>
           
           <div className="flex items-center gap-2">
+            <EditorHelp
+              isShowcase={Boolean(review.isShowcase)}
+              autoOpenKey={review.isShowcase ? review.id : undefined}
+              onUseCode={handleUseCode}
+            />
             <Button 
               variant="outline" 
               size="sm" 

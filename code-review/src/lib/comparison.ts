@@ -6,17 +6,34 @@ export type Metrics = {
   loc: number;
 };
 
-// A lower rank is better.
+// A lower rank is better. Keys are normalised (see normalizeComplexity).
 const complexityRank: { [key: string]: number } = {
   'o(1)': 0,
-  'o(log n)': 1,
+  'o(logn)': 1,
   'o(n)': 2,
-  'o(n log n)': 3,
+  'o(nlogn)': 3,
   'o(n^2)': 4,
   'o(n^3)': 5,
   'o(2^n)': 6,
   'o(n!)': 7,
 };
+
+/** Maps the many ways a model writes Big O ("O(N log N)", "O(n²)", "O(n * log n)") to one key. */
+function normalizeComplexity(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/²/g, '^2')
+    .replace(/³/g, '^3')
+    .replace(/\*\*/g, '^')
+    .replace(/[*·×]/g, '')
+    .replace(/log\(n\)/g, 'logn')
+    .replace(/log_?2n/g, 'logn');
+}
+
+function rankOf(value: string): number {
+  return complexityRank[normalizeComplexity(value)] ?? Infinity;
+}
 
 /**
  * Compares new code metrics against saved metrics based on a prioritized algorithm.
@@ -30,10 +47,10 @@ export async function isNewCodeAcceptable(
   savedMetrics: Metrics
 ): Promise<{ result: boolean; reason?: string }> {
   // Handle cases where metrics might be N/A or unranked by converting to lowercase first.
-  const newTimeRank = complexityRank[newMetrics.time.toLowerCase()] ?? Infinity;
-  const savedTimeRank = complexityRank[savedMetrics.time.toLowerCase()] ?? Infinity;
-  const newSpaceRank = complexityRank[newMetrics.space.toLowerCase()] ?? Infinity;
-  const savedSpaceRank = complexityRank[savedMetrics.space.toLowerCase()] ?? Infinity;
+  const newTimeRank = rankOf(newMetrics.time);
+  const savedTimeRank = rankOf(savedMetrics.time);
+  const newSpaceRank = rankOf(newMetrics.space);
+  const savedSpaceRank = rankOf(savedMetrics.space);
 
   // --- Priority 1: Time Complexity ---
   if (newTimeRank > savedTimeRank) {

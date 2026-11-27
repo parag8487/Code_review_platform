@@ -5,7 +5,7 @@ import { useActionState, useEffect } from "react";
 import { useFormStatus } from "react-dom";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { login } from "@/lib/actions";
+import { login, loginAsGuest } from "@/lib/actions";
 import Logo from "@/components/auth/Logo";
 
 import { Button } from "@/components/ui/button";
@@ -26,8 +26,23 @@ function SubmitButton() {
   );
 }
 
+function GuestButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button
+      type="submit"
+      variant="outline"
+      disabled={pending}
+      className="w-full py-3 font-medium rounded-xl border border-[#7278F2]/60 bg-[#7278F2]/10 text-white hover:bg-[#7278F2]/20 transition-all duration-200"
+    >
+      {pending ? "Preparing your demo..." : "Continue as guest"}
+    </Button>
+  );
+}
+
 export function LoginForm() {
   const [state, formAction] = useActionState(login, { message: "", success: false });
+  const [guestState, guestAction] = useActionState(loginAsGuest, { message: "", success: false });
   const { toast } = useToast();
   const searchParams = useSearchParams();
 
@@ -51,6 +66,12 @@ export function LoginForm() {
       });
     }
   }, [state, toast]);
+
+  useEffect(() => {
+    if (guestState?.message && !guestState.success) {
+      toast({ variant: "destructive", title: "Guest access failed", description: guestState.message });
+    }
+  }, [guestState, toast]);
 
   return (
     <div className="flex items-center justify-center min-h-screen bg-transparent">
@@ -107,6 +128,20 @@ export function LoginForm() {
 
               <SubmitButton />
             </form>
+
+            <div className="my-5 flex items-center gap-3 text-xs uppercase tracking-wider text-gray-500">
+              <span className="h-px flex-1 bg-[#2E2F2F]" />
+              or
+              <span className="h-px flex-1 bg-[#2E2F2F]" />
+            </div>
+
+            <form action={guestAction}>
+              <GuestButton />
+            </form>
+            <p className="mt-3 text-center text-xs leading-relaxed text-gray-400">
+              No sign-up needed. You get a private demo account with a sample review by Parag Mohare,
+              removed automatically after 24 hours.
+            </p>
           </CardContent>
         </Card>
 
