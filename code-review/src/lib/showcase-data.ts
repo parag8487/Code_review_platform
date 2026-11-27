@@ -1,14 +1,15 @@
 /**
- * Showcase review written by Parag Mohare: the classic Two Sum problem solved three ways.
+ * Showcase review: the classic Two Sum problem solved three ways. Its author account is shown as
+ * the review's author and contributor (see guest.ts); the texts themselves don't name anyone.
  * Guests get their own copy with versions 1 and 2 already analysed and saved; version 3
  * (the optimal one) is offered in the editor's help panel for them to try.
  */
 
-export const SHOWCASE_TITLE = 'Two Sum: brute force to optimal (by Parag Mohare)';
+export const SHOWCASE_TITLE = 'Two Sum: brute force to optimal';
 
 export const SHOWCASE_DESCRIPTION =
   'Given a list of numbers and a target, return the indices of the two numbers that add up to the target. ' +
-  'I started with a brute-force solution, analysed it with the AI reviewer and saved it, then improved it and saved again. ' +
+  'Version 1 (brute force) was analysed by the AI reviewer and saved, then improved and saved again as version 2. ' +
   'Open the editor and click the ? button to try the optimal version yourself.';
 
 export const SHOWCASE_VERSIONS = {

@@ -431,7 +431,7 @@ export default function CodeReviewPage() {
                 <p className="font-semibold text-white">You are exploring as a guest</p>
                 <p className="mt-1 text-gray-300">
                   Start with <span className="font-medium text-white">Two Sum: brute force to optimal</span>, a sample
-                  review by Parag Mohare. Open it, click <span className="font-medium text-white">Edit Code</span>, then
+                  review. Open it, click <span className="font-medium text-white">Edit</span>, then
                   the <span className="font-medium text-white">?</span> button in the editor for a guided try of the
                   Analyze → Save workflow. You can also create your own reviews and classrooms. This private account and
                   everything in it are deleted after 24 hours.

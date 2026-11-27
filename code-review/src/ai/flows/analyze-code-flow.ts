@@ -8,7 +8,7 @@
  * - AnalyzeCodeOutput - The return type for the analyzeCodeOutput function.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, FALLBACK_MODEL } from '@/ai/genkit';
 import { z } from 'zod';
 
 const AnalyzeCodeInputSchema = z.object({
@@ -85,7 +85,14 @@ const analyzeCodeFlow = ai.defineFlow(
         languageMismatch,
       };
 
-      const { output } = await prompt(internalInput);
+      let output;
+      try {
+        ({ output } = await prompt(internalInput));
+      } catch (primaryError) {
+        // Usually a rate limit on the main model: retry once on the lighter model, which has its own quota.
+        console.warn('Primary model failed, retrying with the fallback model:', (primaryError as Error)?.message?.slice(0, 120));
+        ({ output } = await prompt(internalInput, { model: FALLBACK_MODEL }));
+      }
       if (!output) {
         throw new Error('No analysis output received');
       }

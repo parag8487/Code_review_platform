@@ -13,11 +13,45 @@ import * as bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import { createSession, verifySession, clearSession, clearAllCookies } from './session';
 import { createGuestAccount, ensureGuestSchema } from './guest';
+import { ensureSchema } from './init-db';
+import { createHash } from 'crypto';
+
+// --- Analysis cache: "Save" reuses the result of the "Analyze" that came right before it ---
+
+const ANALYSIS_CACHE_MINUTES = 60;
+const AI_UNAVAILABLE =
+  'The AI reviewer could not check this code right now (it may be rate-limited). Nothing was saved; please try again in a minute.';
+
+const codeHash = (code: string) => createHash('sha256').update(code).digest('hex');
+
+async function cacheAnalysis(reviewId: string, code: string, time: string, space: string) {
+  await dbQuery(
+    `INSERT INTO analysis_cache (review_id, code_hash, time_complexity, space_complexity)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (review_id, code_hash) DO UPDATE
+       SET time_complexity = EXCLUDED.time_complexity, space_complexity = EXCLUDED.space_complexity, created_at = CURRENT_TIMESTAMP`,
+    [reviewId, codeHash(code), time, space]
+  );
+}
+
+async function cachedAnalysis(reviewId: string, code: string) {
+  const r = await dbQuery(
+    `SELECT time_complexity, space_complexity FROM analysis_cache
+     WHERE review_id = $1 AND code_hash = $2 AND created_at > NOW() - INTERVAL '${ANALYSIS_CACHE_MINUTES} minutes'`,
+    [reviewId, codeHash(code)]
+  );
+  const row = r.rows[0];
+  return row ? { timeComplexity: row.time_complexity as string, spaceComplexity: row.space_complexity as string } : null;
+}
+
+const isAiError = (analysisHtml: string | undefined) => (analysisHtml || '').includes('Unable to analyze code');
 
 // --- Database Functions ---
 
 async function dbQuery(text: string, params: any[] = []) {
   try {
+    // Tables are created on first use, so a fresh database works without a manual setup step.
+    await ensureSchema().catch((err) => console.warn('Schema setup failed:', err?.message));
     const result = await pool.query(text, params);
     return result;
   } catch (err: any) {
@@ -1107,15 +1141,25 @@ export async function saveCode(
       version: currentReview.version
     });
     
-    // Perform analysis on the new code
+    // Reuse the result of the "Analyze" click for exactly this code; only call the AI if there is none.
     const loc = calculateLOC(code);
-    const detectedLangResult = await detectLanguage({ code });
-    const analysisResult = await analyzeCode({
-      code,
-      editorLanguage: currentReview.language,
-      detectedLanguage: detectedLangResult.language,
-      loc,
-    });
+    let analysisResult = await cachedAnalysis(reviewId, code);
+    if (!analysisResult) {
+      const detectedLangResult = await detectLanguage({ code });
+      const fresh = await analyzeCode({
+        code,
+        editorLanguage: currentReview.language,
+        detectedLanguage: detectedLangResult.language,
+        loc,
+      });
+      if (fresh.timeComplexity === 'N/A' || fresh.spaceComplexity === 'N/A') {
+        return {
+          message: isAiError(fresh.analysis) ? AI_UNAVAILABLE : 'Save rejected: the AI found problems in this code. Click Analyze to see them.',
+          success: false,
+        };
+      }
+      analysisResult = fresh;
+    }
     
     // Validate that the new code is an improvement over the current database version
     // Only validate if we have saved code (not initial save)
@@ -1142,6 +1186,9 @@ export async function saveCode(
       // Use the existing isNewCodeAcceptable function which implements the correct priority
       // Time Complexity > Space Complexity > Lines of Code
       const comparison = await isNewCodeAcceptable(newMetrics, savedMetrics);
+  if (comparison.result) {
+    await cacheAnalysis(reviewId, code, analysisResult.timeComplexity, analysisResult.spaceComplexity);
+  }
       
       // Debug logging
       console.log('Save validation comparison:', {
@@ -1387,7 +1434,9 @@ export async function performSmartAnalysis(
   if (analysisResult.timeComplexity === 'N/A' || analysisResult.spaceComplexity === 'N/A') {
     return {
       success: false,
-      message: 'Analysis found issues with your code. Please fix them before saving.',
+      message: isAiError(analysisResult.analysis)
+        ? AI_UNAVAILABLE.replace('Nothing was saved; please', 'Please')
+        : 'Analysis found issues with your code. Please fix them before saving.',
       analysis: analysisResult.analysis,
       newMetrics: { time: analysisResult.timeComplexity, space: analysisResult.spaceComplexity, loc },
     };
@@ -1396,6 +1445,7 @@ export async function performSmartAnalysis(
   // If there's no saved code, this is the first analysis
   if (!hasSavedCode) {
     // If analysis is clean, allow initial save
+    await cacheAnalysis(reviewId, code, analysisResult.timeComplexity, analysisResult.spaceComplexity);
     return {
       success: true,
       message: 'Initial baseline analysis complete. You can now save this version.',
@@ -1413,6 +1463,7 @@ export async function performSmartAnalysis(
 
   if (!hasBaselineMetrics) {
     // This shouldn't happen if there's saved code, but just in case
+    await cacheAnalysis(reviewId, code, analysisResult.timeComplexity, analysisResult.spaceComplexity);
     return {
       success: true,
       message: 'Analysis complete. You can now save this version.',

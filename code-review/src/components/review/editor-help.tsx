@@ -15,7 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { SHOWCASE_ANALYSES, SHOWCASE_VERSIONS } from '@/lib/showcase-data';
 
 type Props = {
-  /** True when this is the guest copy of Parag's showcase review. */
+  /** True when this is a guest's copy of the showcase review. */
   isShowcase: boolean;
   /** Replaces the editor contents with the given code. */
   onUseCode: (code: string) => void;
@@ -148,7 +148,7 @@ export function EditorHelp({ isShowcase, onUseCode, autoOpenKey }: Props) {
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold text-white">What you are looking at</h3>
                 <p className="text-sm leading-relaxed text-gray-300">
-                  Parag Mohare solved <span className="font-medium text-white">Two Sum</span> (find the two numbers that
+                  This review solves <span className="font-medium text-white">Two Sum</span> (find the two numbers that
                   add up to a target) step by step. Each version was analysed by the AI and saved:
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
@@ -213,7 +213,7 @@ export function EditorHelp({ isShowcase, onUseCode, autoOpenKey }: Props) {
               </section>
             ) : (
               <p className="text-xs leading-relaxed text-gray-400">
-                Tip: guests also get a sample review by Parag Mohare with ready-made code to try. Open it from the review
+                Tip: guests also get a sample review with ready-made code to try. Open it from the review
                 dashboard.
               </p>
             )}

@@ -1,22 +1,16 @@
 import { NextResponse } from 'next/server';
-import initDatabase from '@/lib/init-db';
+import { ensureSchema } from '@/lib/init-db';
 
+// Creates any missing tables. Tables are also created automatically on first use.
 export async function GET() {
   try {
-    console.log('Starting database initialization...');
-    await initDatabase();
-    console.log('Database initialization completed successfully');
-    
-    return NextResponse.json({ 
-      success: true, 
-      message: 'Database initialized successfully' 
-    });
+    await ensureSchema();
+    return NextResponse.json({ success: true, message: 'Database is ready' });
   } catch (error) {
     console.error('Database initialization failed:', error);
-    return NextResponse.json({ 
-      success: false, 
-      message: 'Database initialization failed',
-      error: error instanceof Error ? error.message : 'Unknown error'
-    }, { status: 500 });
+    return NextResponse.json(
+      { success: false, message: 'Database initialization failed. Check the database environment variables.' },
+      { status: 500 }
+    );
   }
 }

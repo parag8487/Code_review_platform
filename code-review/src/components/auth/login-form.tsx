@@ -139,7 +139,7 @@ export function LoginForm() {
               <GuestButton />
             </form>
             <p className="mt-3 text-center text-xs leading-relaxed text-gray-400">
-              No sign-up needed. You get a private demo account with a sample review by Parag Mohare,
+              No sign-up needed. You get a private demo account with a ready-made sample review,
               removed automatically after 24 hours.
             </p>
           </CardContent>

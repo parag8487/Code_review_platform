@@ -84,7 +84,8 @@ Required variables:
 | Variable | Description |
 |----------|-------------|
 | `GEMINI_API_KEY` | Google AI Studio API key |
-| `DB_USER` | PostgreSQL username |
+| `DATABASE_URL` | PostgreSQL connection string (preferred; Vercel's Neon integration sets `POSTGRES_URL`, which also works) |
+| `DB_USER` | PostgreSQL username (only if no connection string) |
 | `DB_PASSWORD` | PostgreSQL password |
 | `DB_HOST` | PostgreSQL host |
 | `DB_PORT` | PostgreSQL port (default: 5432) |
@@ -111,8 +112,8 @@ Open [http://localhost:9002](http://localhost:9002)
 ### Code Review
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| POST | `/api/init` | Initialize database tables |
-| GET | `/api/health` | Health check |
+| GET | `/api/init` | Create any missing database tables (also done automatically) |
+| GET | `/api/health` | API and database status |
 | POST | `/api/test-ai` | Test AI integration |
 | POST | `/api/contact` | Submit contact form |
 
@@ -147,17 +148,18 @@ This application is designed to deploy on Vercel with zero configuration issues.
 
 Add all variables from `.env.example` in your Vercel project settings under **Settings → Environment Variables**.
 
-### Database Initialization
+### Database
 
-After first deployment, visit:
-```
-https://your-app.vercel.app/api/init
-```
-This creates all database tables and a demo user.
+The quickest free option is **Neon Postgres** from the Vercel project's **Storage** tab: it injects
+the connection string automatically. Tables are created on first use; `/api/health` reports whether
+the database is reachable.
 
-### Demo Account
-- **Email:** demo@example.com
-- **Password:** password123
+### Guest access
+
+Visitors can click **Continue as guest** on the login page instead of registering. Each guest gets a
+private account (deleted after 24 hours) with a sample review, "Two Sum: brute force to optimal",
+whose first two versions are already analysed and saved. The **?** button in the editor walks through
+trying the optimal version: put it in the editor, click **Analyze**, then **Save**.
 
 ---
 

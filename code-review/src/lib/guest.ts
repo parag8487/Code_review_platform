@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcrypt';
 import { pool } from './db';
+import { ensureSchema } from './init-db';
 import { calculateLOC } from './loc';
 import {
   SHOWCASE_ANALYSES,
@@ -20,22 +21,9 @@ import {
 const GUEST_TTL_HOURS = 24;
 const PARAG_EMAIL = 'parag.mohare@showcase.code-review';
 
-let schemaReady: Promise<void> | null = null;
-
-/** Adds the guest/showcase columns once per server instance (idempotent). */
+/** Makes sure every table and the guest/showcase columns exist (idempotent, once per instance). */
 export function ensureGuestSchema(): Promise<void> {
-  schemaReady ??= (async () => {
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS is_guest BOOLEAN NOT NULL DEFAULT FALSE');
-    await pool.query(
-      'ALTER TABLE reviews ADD COLUMN IF NOT EXISTS sandbox_owner UUID REFERENCES users(id) ON DELETE CASCADE'
-    );
-    await pool.query('ALTER TABLE reviews ADD COLUMN IF NOT EXISTS is_showcase BOOLEAN NOT NULL DEFAULT FALSE');
-    await pool.query('CREATE INDEX IF NOT EXISTS idx_reviews_sandbox_owner ON reviews(sandbox_owner)');
-  })().catch((err) => {
-    schemaReady = null; // retry on the next call
-    throw err;
-  });
-  return schemaReady;
+  return ensureSchema();
 }
 
 /** A password hash nobody knows, so showcase and guest accounts can't be logged into directly. */

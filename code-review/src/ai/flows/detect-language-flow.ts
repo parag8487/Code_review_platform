@@ -8,7 +8,7 @@
  * - DetectLanguageOutput - The return type for the detectLanguage function.
  */
 
-import { ai } from '@/ai/genkit';
+import { ai, FALLBACK_MODEL } from '@/ai/genkit';
 import { z } from 'zod';
 
 const DetectLanguageInputSchema = z.object({
@@ -27,6 +27,8 @@ export async function detectLanguage(input: DetectLanguageInput): Promise<Detect
 
 const prompt = ai.definePrompt({
   name: 'detectLanguagePrompt',
+  // A simple classification task: the lighter model is plenty and saves the main model's quota.
+  model: FALLBACK_MODEL,
   input: { schema: DetectLanguageInputSchema },
   output: { schema: DetectLanguageOutputSchema },
   prompt: `Analyze the following code and identify the programming language. Respond with only the lowercase language identifier (e.g., "javascript", "python", "java", "cpp", "typescript", "jsx", "tsx").
