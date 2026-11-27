@@ -1,6 +1,6 @@
 # 👨‍💻 Code Review Platform
 
-[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://codereviewplatform-parag-mohares-projects.vercel.app)
+[![Live Demo](https://img.shields.io/badge/demo-live-brightgreen)](https://code-review-amber.vercel.app)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)](https://www.typescriptlang.org/)
