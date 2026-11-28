@@ -8,7 +8,9 @@
 
 A comprehensive web application featuring an **AI-powered code review platform** and a **live classroom** for collaborative coding. Analyze code quality with AI and collaborate in real-time — all from your browser.
 
-![Code Review Platform](https://img.shields.io/badge/Platform-Web-informational)
+**Try it:** open the [live demo](https://code-review-amber.vercel.app) and click **Continue as guest**. You get a private account with a sample review; the **?** button in the editor guides you through the Analyze → Save workflow.
+
+![AI analysis in the editor: the optimal version is accepted against the saved one](docs/screenshot.jpg)
 
 ---
 
@@ -19,13 +21,14 @@ A comprehensive web application featuring an **AI-powered code review platform**
 - **Complexity Metrics** — Automatic time/space complexity detection
 - **Version History** — Track code iterations and improvements over time
 - **Collaborative Comments** — Team feedback with threaded discussions
-- **Smart Save** — Only accepts code improvements based on baseline metrics
+- **Smart Save** — Only accepts code improvements based on baseline metrics (time, then space, then lines of code)
+- **Guest Access** — One-click private demo account with a guided sample review, removed after 24 hours
 
 ### 🏫 Live Classroom (Real-time Collaboration)
 - **Instant Code Sync** — Real-time code sharing via Ably pub/sub channels
 - **Collaborative Editing** — Owner can toggle collaborative mode for participants
 - **Permission System** — Students can request edit permission; owners approve/deny
-- **Multi-language Support** — Monaco Editor with syntax highlighting for 20+ languages
+- **Multi-language Support** — Monaco Editor with syntax highlighting for 10 languages
 - **Classroom Management** — Create, join, and manage coding sessions
 - **Live User Roster** — See who's online with participant tracking
 
@@ -183,8 +186,9 @@ Code_review_platform/
 │   │   └── ai/                  # AI flows (Genkit)
 │   ├── public/                  # Static assets
 │   ├── .env.example             # Environment template
+│   ├── vercel.json              # Vercel deployment config
 │   └── package.json
-├── vercel.json                  # Vercel deployment config
+├── docs/                        # README screenshot
 └── README.md
 ```
 
